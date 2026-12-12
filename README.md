@@ -6,6 +6,7 @@ MailOne 是一个基于 **Cloudflare Email Worker + D1** 的极简临时邮箱 A
 - 域名启用 Catch-all，任意收件地址都可接收
 - API 仅返回目标邮箱**最近一封**邮件
 - 同一邮箱只保留 1 条记录（新邮件覆盖旧邮件）
+- 以 Worker 开始收信的时间为准，不按解析完成时间排序。同一毫秒内无法区分实际先后，依次比较 ID（缺失时生成 UUID）、发件人、主题、正文，保留字典序较大的一封。
 - 邮件保留 24 小时（超时视为无邮件）
 
 ---
@@ -38,7 +39,7 @@ curl "https://xxx.zimk.workers.dev/?to=test@your-domain.com"
 无邮件或邮件已过期时返回：
 
 ```json
-null
+{}
 ```
 
 ---

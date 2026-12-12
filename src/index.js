@@ -249,6 +249,7 @@ export default {
   },
 
   async email(message, env) {
+    const received_at = Date.now();
     const recipient = (message.to || "").toLowerCase();
     const sender = message.from || "";
     const subject = getHeader(message.headers, "subject");
@@ -256,7 +257,6 @@ export default {
     const nexthop = recipient.includes("@") ? recipient.split("@")[1] : "";
     const raw = await streamToString(message.raw);
     const content = extractReadableBody(raw) || raw;
-    const received_at = Date.now();
 
     await env.DB.prepare(
       `INSERT INTO latest_emails
@@ -268,7 +268,12 @@ export default {
          nexthop = excluded.nexthop,
          subject = excluded.subject,
          content = excluded.content,
-         received_at = excluded.received_at`
+         received_at = excluded.received_at
+       WHERE excluded.received_at > latest_emails.received_at
+          OR (excluded.received_at = latest_emails.received_at AND
+              (excluded.id, excluded.sender, excluded.subject, excluded.content) >
+              (coalesce(latest_emails.id, ''), coalesce(latest_emails.sender, ''),
+               coalesce(latest_emails.subject, ''), coalesce(latest_emails.content, '')))`
     ).bind(recipient, id, sender, nexthop, subject, content, received_at).run();
   },
 
